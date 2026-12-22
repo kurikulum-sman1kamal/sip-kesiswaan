@@ -78,8 +78,28 @@ var API = {
         clearTimeout(batas);
         if (bolehUlang && coba < 2) return jeda(600 * (coba + 1)).then(function () { return self._kirim(req, o, coba + 1); });
         self.putus = true;
-        throw new ApiError('JARINGAN', err && err.name === 'AbortError' ? 'Server tidak merespons (batas waktu). Coba lagi.' : 'Tidak dapat terhubung ke server.');
+        if (err && err.name === 'AbortError') throw new ApiError('JARINGAN', 'Server tidak merespons (batas waktu). Coba lagi.');
+        /* POST gagal tanpa respons terbaca = di Google biasanya halaman galat HTML (tanpa header CORS), bukan internet mati.
+           Tanya ?diag (GET boleh dibaca lintas-origin) agar pesannya menunjuk penyebab sebenarnya. */
+        return self.diagnosa().then(function (pesan) { throw new ApiError('JARINGAN', pesan); });
       });
+  },
+  diagnosa: function () {
+    var umum = 'Tidak dapat terhubung ke server.';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve('Perangkat sedang offline. Periksa koneksi internet.');
+    return fetch(CFG.GAS_URL + '?diag=1&_=' + Date.now(), { redirect: 'follow', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var d = (j && j.data) || null;
+        if (!d) return (j && j.error && j.error.message) || umum;
+        if (d.kodeLengkap === undefined) return 'Server menjawab, tetapi versi backend yang aktif masih lama. Di Apps Script: Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy.';
+        if (!d.kodeLengkap) {
+          var h = (d.berkasHilang || []).concat(d.modulGagal || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+          return 'Backend belum lengkap' + (h.length ? ' (periksa: ' + h.join(', ') + ')' : '') + '. Tempel berkas itu, simpan, lalu Deploy → Kelola deployment → Versi baru.';
+        }
+        if (!d.setupSelesai) return 'Setup belum dijalankan. Di Apps Script jalankan fungsi setupAppEnvironment sekali.';
+        return 'Server aktif tetapi permintaan ditolak sebelum diproses. Di Apps Script buka menu Eksekusi untuk melihat galat doPost, lalu Deploy → Versi baru.';
+      }, function () { return umum + ' Periksa alamat /exec di js/config.js dan akses deployment "Siapa saja".'; });
   },
   hangatkan: function (lingkup) {
     try { var k = 'warm_' + lingkup, t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 240000 || !urlValid()) return;

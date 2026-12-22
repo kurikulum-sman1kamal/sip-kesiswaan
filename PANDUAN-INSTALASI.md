@@ -55,6 +55,9 @@ Isi ZIP frontend sudah berstruktur benar: `index.html` ada di akar. **Folder has
 
 - **"Konfigurasi belum lengkap"**: `js/config.js` masih berisi alamat contoh. Isi lalu `git push`.
 - **"Respons bukan JSON" / gagal terhubung**: pastikan URL berakhiran `/exec` dan akses deployment **Siapa saja**.
+- **"Tidak dapat terhubung ke server" padahal internet normal, dan di DevTools ada "CORS error"**: Google mengirim halaman galat (bukan data), sehingga browser menyebutnya CORS. Buka `https://script.google.com/macros/s/ID_ANDA/exec?diag=1` di tab baru. Kalau `kodeLengkap` bernilai `false`, berkas yang tercantum di `berkasHilang` belum ditempel atau salah tempel. Tempel ulang, simpan, lalu **Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy** (URL `/exec` tetap sama). Kalau `?diag=1` hanya menjawab `app` dan `versi`, deployment yang aktif masih versi lama. Aplikasi juga menampilkan petunjuk ini sendiri di layar masuk.
+- **Galat masih ada**: di Apps Script buka menu **Eksekusi** (ikon jam di bilah kiri), klik baris `doPost` yang gagal, lalu baca pesannya.
+- **Akun darurat**: tidak dimasukkan di form Staf & Guru. Buka `https://USERNAME.github.io/sip-kesiswaan/#/darurat`.
 - **"... is not defined" saat Jalankan**: ada berkas backend yang belum ditempel atau disimpan.
 - **404 di GitHub Pages**: `git init` dijalankan di folder yang salah. Pastikan `index.html` terlihat di halaman utama repository; ulangi dari folder hasil ekstrak.
 - **Tampilan versi lama**: Ctrl+Shift+R, atau tutup lalu buka ulang aplikasi di HP.
