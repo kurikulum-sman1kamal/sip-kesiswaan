@@ -131,8 +131,8 @@ function tabCrm(ctx, h) {
     cekwa: function (id, el) { el.disabled = true; T('wa.validate', { nomor: [el.getAttribute('data-hp')] }).then(function () { toast('Status WhatsApp diperbarui'); Router.muatUlang(); }, function (er) { el.disabled = false; gagalToast(er); }); },
     segmen: function (id) { st.segmen = id === '_semua' ? '' : id; st.hal = 1; Router.render(false); },
     hal: function (id) { st.hal = Math.min(maks, Math.max(1, +id)); Router.render(false); },
-    impor: function () { document.getElementById('crm-csv').click(); },
-    templat: function () { csvUnduh('template-kontak.csv', [['nama', 'email', 'wa', 'segmen', 'tag'], ['Contoh Nama', 'contoh@email.com', '081234567890', 'Alumni', 'undangan']]); }
+    impor: function () { ImporExcel.buka('kontak'); },
+    templat: function () { ImporExcel.templat('kontak'); }
   };
   ctx.nanti(function () {
     var fi = document.getElementById('crm-csv'), fc = document.getElementById('crm-cari');
@@ -148,7 +148,7 @@ function tabCrm(ctx, h) {
   var seg = Object.keys(s.segmen).map(function (k) { return '<button type="button" class="bdg ' + (st.segmen === k ? 'bdg-info' : 'bdg-neutral') + '" data-a="segmen" data-id="' + esc(k) + '">' + esc(k) + ' ' + s.segmen[k] + '</button>'; }).join(' ');
   return '<div class="grid grid-cols-2 xl:grid-cols-6 gap-3 mb-4">' + kpi('Total Kontak', s.total, 'person_search', '', 'k1') + kpi('WA Terdaftar', s.waTerverifikasi, 'verified', '', 'k2') + kpi('Email Valid', s.emailValid, 'mail', '', 'k1') + kpi('Belum Dicek', s.belumDicek, 'help', '', 'k3') + kpi('Tidak Menerima', s.optOut, 'shield', '', 'k4') + kpi('Duplikat', s.duplikat, 'group', '', 'k3') + '</div>' +
     kartu('<div class="flex flex-wrap items-center gap-2"><form id="crm-cari" class="flex gap-2 flex-1 min-w-[220px]"><input class="inp inp-sm" name="cari" value="' + esc(st.cari || '') + '" placeholder="Cari nama, email, atau nomor…" aria-label="Cari kontak"><button class="btn btn-out btn-sm" type="submit">Cari</button></form>' +
-      btn('Sinkron sekarang', 'sync', { t: 'out', cls: 'btn-sm', ik: 'history' }) + btn('Impor CSV', 'impor', { t: 'out', cls: 'btn-sm', ik: 'upload_file' }) + btn('Templat', 'templat', { t: 'ghost', cls: 'btn-sm', ik: 'download' }) + '<input type="file" id="crm-csv" accept=".csv,text/csv" class="hidden"></div>' +
+      btn('Sinkron sekarang', 'sync', { t: 'out', cls: 'btn-sm', ik: 'history' }) + btn('Impor Excel/CSV', 'impor', { t: 'out', cls: 'btn-sm', ik: 'upload_file' }) + btn('Templat Excel', 'templat', { t: 'ghost', cls: 'btn-sm', ik: 'download' }) + '<input type="file" id="crm-csv" accept=".csv,text/csv" class="hidden"></div>' +
       '<div class="flex flex-wrap gap-2 mt-3"><button type="button" class="bdg ' + (!st.segmen ? 'bdg-info' : 'bdg-neutral') + '" data-a="segmen" data-id="_semua">Semua</button>' + seg + '</div>' +
       '<p class="text-caption text-on-surface-variant mt-2">Sinkron terakhir: ' + (L.sinkronTerakhir ? tglJam(new Date(L.sinkronTerakhir).toISOString()) : 'belum pernah') + '</p>', 'p-3 mb-3') +
     '<div class="card overflow-hidden"><div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Kontak</th><th>Segmen</th><th>WhatsApp</th><th>Email</th><th>Pesan</th><th></th></tr></thead><tbody>' +

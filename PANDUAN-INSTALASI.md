@@ -43,13 +43,32 @@ Isi ZIP frontend sudah berstruktur benar: `index.html` ada di akar. **Folder has
 1. Buka `https://USERNAME.github.io/sip-kesiswaan/#/darurat`, masuk dengan akun darurat dari langkah A5.
 2. **Pengaturan > Pengguna**: buat akun Waka Kesiswaan (ADMIN), Kepala Sekolah, Guru BK, Tim TPPK, Wali Kelas, Pembina, OSIS. Sandi awal ditampilkan sekali; pengguna diminta menggantinya saat masuk pertama.
 3. **Pengaturan > Keamanan**: ganti sandi darurat (minimal 12 karakter, huruf dan angka).
-4. **Data Siswa > Impor CSV** (atau modul Impor Data untuk memindahkan data lama). Siswa masuk memakai **NIS + NISN**; NISN hanya terlihat oleh ADMIN.
+4. **Data Siswa > Impor Excel/CSV**: unduh template Excel, isi, lalu unggah (lihat bagian E). Modul Impor Data tetap tersedia untuk memindahkan data lama. Siswa masuk memakai **NIS + NISN**; NISN hanya terlihat oleh ADMIN.
 5. (Opsional) **Pengaturan > WA & Notifikasi**: isi token Fonnte. Saklar WA dan Email **mati** sampai Anda menyalakannya.
 
 ## D. Pasang di HP atau tablet (PWA)
 
 - Android (Chrome): menu titik tiga > **Instal aplikasi**.
 - iPhone/iPad (Safari): **Bagikan > Tambahkan ke Layar Utama**.
+
+## E. Template Excel untuk input massal
+
+Pekerjaan input data yang banyak (siswa, prestasi, catatan disiplin, bantuan PIP, anggota ekskul, kontak WA) bisa dikerjakan di Excel, lalu diunggah sekali jalan.
+
+1. Buka halaman yang sesuai, klik **Impor Excel** (di Data Siswa tombolnya **Impor Excel/CSV**; di Ekskul ada di tab **Anggota**; di Pengaturan > CRM ada **Impor Excel/CSV**).
+2. Klik **Unduh template Excel**. Berkas berisi lembar **Data** (isi di sini), **Petunjuk**, **Contoh**, dan **Daftar Siswa** (NIS, nama, kelas) untuk mencocokkan. Kolom berjudul emas wajib diisi; yang biru boleh kosong. Kolom yang pilihannya terbatas (tingkat, jenis, status) punya dropdown.
+3. Isi mulai baris ke-2 lembar **Data**. Kolom **Nama siswa (otomatis)** terisi sendiri dari NIS, jadi bisa dipakai memeriksa salah ketik. Jangan mengubah baris judul.
+4. Kembali ke aplikasi, pilih berkas (.xlsx atau .csv), klik **Periksa dulu**. Hasilnya menunjukkan jumlah yang akan ditambah, diperbarui, atau dilewati, plus alasan per baris ("Baris 4: NIS tidak ditemukan"). Tidak ada data yang ditulis pada tahap ini.
+5. Bila sudah sesuai, klik **Impor**. Mengimpor berkas yang sama dua kali aman: baris yang sudah ada dilewati.
+
+Aturan penting:
+- Siswa dicocokkan lewat **NIS**. NISN tidak ada di template dan tidak tampil di Daftar Siswa. Kolom NISN hanya ada di template Data Siswa (khusus ADMIN).
+- Sel kosong berarti **tidak diubah** pada data yang sudah ada.
+- Wali Kelas hanya bisa mengimpor untuk siswa kelasnya; Pembina hanya untuk ekskul binaannya. Pembina tidak mendapat lembar Daftar Siswa.
+- Impor massal **tidak mengirim notifikasi** WA/email.
+- Maksimal 1.500 baris per berkas dan 5 MB. Gunakan format **.xlsx** atau **.csv** (format lama .xls: simpan ulang sebagai .xlsx dulu).
+
+Bila Anda sudah memakai versi sebelumnya, cukup tempel ulang berkas **Modul.gs** di Apps Script, lalu **Deploy > Kelola deployment > ikon pensil > Versi baru > Deploy**. Frontend diganti dengan ZIP baru (`git add .`, `git commit`, `git push`), lalu tekan Ctrl+Shift+R.
 
 ## Jika ada masalah
 
@@ -62,3 +81,7 @@ Isi ZIP frontend sudah berstruktur benar: `index.html` ada di akar. **Folder has
 - **404 di GitHub Pages**: `git init` dijalankan di folder yang salah. Pastikan `index.html` terlihat di halaman utama repository; ulangi dari folder hasil ekstrak.
 - **Tampilan versi lama**: Ctrl+Shift+R, atau tutup lalu buka ulang aplikasi di HP.
 - **Perubahan langsung di Google Sheets belum tampil**: tunggu hingga 1 jam atau jalankan `bersihkanCache` di editor.
+- **Tombol "Impor Excel" belum ada setelah update**: tampilan masih versi lama. Tekan Ctrl+Shift+R, atau tutup lalu buka ulang aplikasi.
+- **"Judul kolom tidak dikenali" saat impor**: berkas bukan dari template, atau baris judul diubah. Unduh template baru dan salin datanya ke lembar **Data**.
+- **"NIS ... tidak ditemukan"**: NIS salah ketik, siswa nonaktif, atau (untuk Wali Kelas) siswa bukan dari kelas Anda. Cek lembar **Daftar Siswa** di template.
+- **Impor memberi "Berkas ini bukan .xlsx yang valid" atau gagal membaca**: simpan ulang sebagai .xlsx, atau pakai .csv. Peramban yang sangat lama mungkin tidak bisa membaca .xlsx; gunakan .csv.
