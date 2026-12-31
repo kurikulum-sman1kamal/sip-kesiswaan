@@ -70,6 +70,16 @@ Aturan penting:
 
 Bila Anda sudah memakai versi sebelumnya, cukup tempel ulang berkas **Modul.gs** di Apps Script, lalu **Deploy > Kelola deployment > ikon pensil > Versi baru > Deploy**. Frontend diganti dengan ZIP baru (`git add .`, `git commit`, `git push`), lalu tekan Ctrl+Shift+R.
 
+## F. Pembina ekskul dan pemilih siswa (v1.1.1)
+
+**Menghubungkan Pembina dengan ekskulnya.** Sebagai Admin: buat akun Pembina di menu Pengguna (peran **Pembina Ekskul**), lalu di menu **Ekstrakurikuler** buka ekskulnya, klik ubah, dan pilih nama Pembina di kolom **Pembina**. Ekskul itu langsung muncul di akun Pembina tersebut, tanpa mengisi kolom "Ekskul yang dibina" di menu Pengguna. Kolom lama itu tetap berfungsi (boleh berisi nama ekskul) dan bila keduanya diisi, hasilnya digabung. Bila Pembina sudah login saat Anda mengubahnya, minta ia menekan **Segarkan** atau tunggu sampai 5 menit.
+
+**Memilih siswa lewat kelas.** Di setiap kolom **Siswa** (Tambah Anggota ekskul, Catat Kasus BK, prestasi, disiplin positif, PIP, mutasi), pilih **kelas** dulu, lalu klik nama dari daftar. Mengetik nama atau NIS tetap bisa. Daftarnya diambil dari data siswa aktif yang sama dengan menu Data Siswa milik Admin, jadi nama dan kelasnya tidak bisa berbeda. NISN tidak pernah ditampilkan di daftar ini. Wali Kelas hanya melihat siswa kelasnya.
+
+**Memilih banyak siswa sekaligus (v1.1.2).** Khusus **Tambah Anggota** ekskul dan **Tambah Prestasi**: pilih kelas, centang beberapa nama (atau klik **Pilih semua yang tampil**), lalu pindah kelas bila perlu. Pilihan tetap tersimpan dan tampil sebagai label yang bisa dihapus dengan tanda ×. Maksimal 200 siswa sekali simpan. Di anggota ekskul, siswa yang sudah terdaftar tampil abu-abu dan tidak bisa dicentang. Di prestasi, isian lomba (nama, tingkat, peringkat, tanggal) dipakai untuk semua siswa yang dipilih, dan tiap siswa mendapat satu baris prestasi. Mengubah prestasi yang sudah ada tetap satu siswa. Menu lain (BK, disiplin, PIP, mutasi) tetap memilih satu siswa. Di backend hanya `Modul.gs` yang berubah.
+
+**Cara memasang pembaruan ini:** tempel ulang `Auth.gs` dan `Modul.gs` di Apps Script, lalu **Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy**. Untuk frontend, ekstrak ZIP baru, isi `js/config.js`, lalu `git add .`, `git commit`, `git push`. Tekan Ctrl+Shift+R di aplikasi.
+
 ## Jika ada masalah
 
 - **"Konfigurasi belum lengkap"**: `js/config.js` masih berisi alamat contoh. Isi lalu `git push`.
@@ -85,3 +95,7 @@ Bila Anda sudah memakai versi sebelumnya, cukup tempel ulang berkas **Modul.gs**
 - **"Judul kolom tidak dikenali" saat impor**: berkas bukan dari template, atau baris judul diubah. Unduh template baru dan salin datanya ke lembar **Data**.
 - **"NIS ... tidak ditemukan"**: NIS salah ketik, siswa nonaktif, atau (untuk Wali Kelas) siswa bukan dari kelas Anda. Cek lembar **Daftar Siswa** di template.
 - **Impor memberi "Berkas ini bukan .xlsx yang valid" atau gagal membaca**: simpan ulang sebagai .xlsx, atau pakai .csv. Peramban yang sangat lama mungkin tidak bisa membaca .xlsx; gunakan .csv.
+
+- **Pembina login tetapi "Ekskul yang saya bina" masih 0**: pastikan akun itu berperan Pembina Ekskul dan namanya dipilih di kolom Pembina pada ekskul (menu Ekstrakurikuler, ubah). Pastikan `Auth.gs` dan `Modul.gs` terbaru sudah ditempel dan deployment memakai Versi baru. Tunggu sampai 5 menit atau jalankan `bersihkanCache`.
+
+- **Daftar siswa di pemilih kosong atau kelasnya tidak lengkap**: pemilih hanya memuat siswa berstatus **Aktif**. Periksa menu Data Siswa, dan untuk Wali Kelas periksa kolom kelas pada akunnya.

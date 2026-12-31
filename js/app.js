@@ -81,6 +81,7 @@ var App = {
     API.hangatkan('app');
     /* ambil lebih dulu: data 4 menu teratas saat idle */
     var pre = []; ((Sesi.boot.menu || []).slice(0, 5)).forEach(function (m) { var d = Halaman[m.id]; if (m.id !== Router.rute.id && d && d.muat) pre = pre.concat(d.muat({})); });
+    if (['ADMIN', 'WALI', 'BK', 'TPPK', 'PEMBINA'].indexOf(Sesi.me.role) >= 0) pre.push(['siswa.pilih', {}]);   /* pemilih kelas → nama langsung siap */
     if (pre.length) Data.prefetch(pre);
     if (Sesi.boot.wajibGanti && baru) setTimeout(function () { Aksi.ubahSandi(true); }, 400);
   },

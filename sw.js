@@ -1,10 +1,10 @@
 /* sw.js — service worker SIP-Kesiswaan.
    Hanya menyimpan ASET STATIS. Permintaan ke script.google.com (API) TIDAK PERNAH disentuh/di-cache. */
-var VERSI = 'sip-kesiswaan-v1.1.0';
-var ASET = ['./', './index.html', './manifest.json', './css/app.css?v=1.1.0', './css/tw.css?v=1.1.0', './fonts/inter-latin.woff2',
-  './js/config.js?v=1.1.0', './js/icons.js?v=1.1.0', './js/api.js?v=1.1.0', './js/ui.js?v=1.1.0', './js/router.js?v=1.1.0',
-  './js/xlsx-mini.js?v=1.1.0', './js/impor-excel.js?v=1.1.0', './js/hal-dashboard.js?v=1.1.0', './js/hal-master.js?v=1.1.0', './js/hal-sensitif.js?v=1.1.0', './js/hal-laporan.js?v=1.1.0',
-  './js/hal-pengaturan.js?v=1.1.0', './js/hal-siswa.js?v=1.1.0', './js/app.js?v=1.1.0', './icons/icon-192.png'];
+var VERSI = 'sip-kesiswaan-v1.1.2';
+var ASET = ['./', './index.html', './manifest.json', './css/app.css?v=1.1.2', './css/tw.css?v=1.1.2', './fonts/inter-latin.woff2',
+  './js/config.js?v=1.1.2', './js/icons.js?v=1.1.2', './js/api.js?v=1.1.2', './js/ui.js?v=1.1.2', './js/router.js?v=1.1.2',
+  './js/xlsx-mini.js?v=1.1.2', './js/impor-excel.js?v=1.1.2', './js/hal-dashboard.js?v=1.1.2', './js/hal-master.js?v=1.1.2', './js/hal-sensitif.js?v=1.1.2', './js/hal-laporan.js?v=1.1.2',
+  './js/hal-pengaturan.js?v=1.1.2', './js/hal-siswa.js?v=1.1.2', './js/app.js?v=1.1.2', './icons/icon-192.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return Promise.all(ASET.map(function (u) { return c.add(u).catch(function () { }); })); }).then(function () { return self.skipWaiting(); }));

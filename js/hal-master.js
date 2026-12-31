@@ -17,6 +17,12 @@ function formEnt(ent, o) {
     simpan: function (d) { if (row) d.id = row.id; return simpan(ent + '.save', d); }, pesan: row ? 'Perubahan disimpan' : o.nama + ' ditambahkan'
   });
 }
+/* ringkasan hasil simpan banyak siswa → teks toast ("3 anggota ditambahkan, 1 dilewati (…)") */
+function pesanBanyak(r, kata) {
+  var t = r.tambah + ' ' + kata + ' ditambahkan';
+  if (r.lewati && r.lewati.length) { var al = {}; r.lewati.forEach(function (x) { al[x.alasan] = 1; }); t += ', ' + r.lewati.length + ' dilewati (' + Object.keys(al).slice(0, 2).join('; ') + ')'; }
+  r._pesan = t; return r;
+}
 var KLS = function (h) { return (h || []).map(function (k) { return k; }); };
 
 /* =============== DATA SISWA & MUTASI =============== */
@@ -144,7 +150,7 @@ Halaman._ekskulDetail = function (ctx) {
       ubahJ: function (id) { if (k.tulis) formEnt('jurnal', { nama: 'Jurnal', fields: fJ, row: jur.filter(function (x) { return x.id === id; })[0] }); }
     };
     /* form anggota/jurnal butuh ekskul_id: disisipkan lewat field tersembunyi → diambil Form.ambil? tidak; jadi dibungkus di bawah */
-    ctx.aksi.tambahA = function () { Form.buka({ judul: 'Tambah Anggota', fields: [{ k: 'siswa_id', l: 'Siswa', t: 'siswa', wajib: true }], lebar: 'max-w-md', simpan: function (d) { return simpan('anggota.save', { ekskul_id: e.id, siswa_id: d.siswa_id }); }, pesan: 'Anggota ditambahkan' }); };
+    ctx.aksi.tambahA = function () { Form.buka({ judul: 'Tambah Anggota', sub: 'Pilih kelas, lalu centang satu atau lebih siswa.', fields: [{ k: 'siswa_ids', l: 'Siswa (boleh lebih dari satu)', t: 'siswaBanyak', wajib: true, span: 2, sudah: ang.map(function (x) { return x.siswa_id; }) }], lebar: 'max-w-lg', simpan: function (d) { return simpan('anggota.saveBanyak', { ekskul_id: e.id, siswa_ids: d.siswa_ids.split(',') }).then(function (r) { return pesanBanyak(r, 'anggota'); }); }, pesan: 'Anggota ditambahkan' }); };
     ctx.aksi.imporA = function () { ImporExcel.buka('anggota', { ekskul_id: e.id, ekskul_nama: e.nama }); };
     ctx.aksi.tambahJ = function () { Form.buka({ judul: 'Tambah Jurnal Kegiatan', fields: fJ, nilai: { tanggal: hariIni() }, simpan: function (d) { d.ekskul_id = e.id; return simpan('jurnal.save', d); }, pesan: 'Jurnal disimpan' }); };
     ctx.aksi.ubahJ = function (id) { if (!k.tulis) return; var r = jur.filter(function (x) { return x.id === id; })[0]; Form.buka({ judul: 'Ubah Jurnal', fields: fJ, nilai: r, hapus: function () { return simpan('jurnal.hapus', { id: id }); }, simpan: function (d) { d.id = id; d.ekskul_id = e.id; return simpan('jurnal.save', d); }, pesan: 'Jurnal diperbarui' }); };
@@ -197,7 +203,7 @@ Router.daftar('prestasi', {
       var rows = h[0], eks = h[1] || [], tahun = Object.keys(rows.reduce(function (o, r) { o[r.tahun] = 1; return o; }, {})).sort().reverse();
       var f = [{ k: 'siswa_id', l: 'Siswa', t: 'siswa', wajib: true, span: 2 }, { k: 'nama_lomba', l: 'Nama lomba / kejuaraan', wajib: true, span: 2 }, { k: 'jenis', l: 'Jenis', t: 'select', opsi: ['Akademik', 'Non-Akademik'], tanpaKosong: true }, { k: 'tingkat', l: 'Tingkat', t: 'select', opsi: TINGKAT, wajib: true }, { k: 'peringkat', l: 'Peringkat / capaian', ph: 'Juara 1' }, { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true }, { k: 'penyelenggara', l: 'Penyelenggara' },
         eks.length ? { k: 'ekskul_id', l: ctx.me.role === 'PEMBINA' ? 'Ekskul (wajib untuk pembina)' : 'Ekskul terkait', t: 'select', opsi: eks.map(function (x) { return { v: x.id, l: x.nama }; }), wajib: ctx.me.role === 'PEMBINA' } : null].filter(Boolean);
-      ctx.aksi = { impor: function () { ImporExcel.buka('prestasi'); }, tambah: function () { formEnt('prestasi', { nama: 'Prestasi', fields: f, lebar: 'max-w-2xl', awal: { tanggal: hariIni(), jenis: 'Non-Akademik' } }); }, ubah: function (id) { if (tulis) formEnt('prestasi', { nama: 'Prestasi', fields: f, lebar: 'max-w-2xl', row: rows.filter(function (x) { return x.id === id; })[0] }); } };
+      ctx.aksi = { impor: function () { ImporExcel.buka('prestasi'); }, tambah: function () { var fb = f.map(function (x) { return x.k === 'siswa_id' ? { k: 'siswa_ids', l: 'Siswa (boleh lebih dari satu)', t: 'siswaBanyak', wajib: true, span: 2 } : x; }); Form.buka({ judul: 'Tambah Prestasi', fields: fb, nilai: { tanggal: hariIni(), jenis: 'Non-Akademik' }, lebar: 'max-w-2xl', simpan: function (d) { d.siswa_ids = d.siswa_ids.split(','); return simpan('prestasi.saveBanyak', d).then(function (r) { return pesanBanyak(r, 'prestasi'); }); }, pesan: 'Prestasi ditambahkan' }); }, ubah: function (id) { if (tulis) formEnt('prestasi', { nama: 'Prestasi', fields: f, lebar: 'max-w-2xl', row: rows.filter(function (x) { return x.id === id; })[0] }); } };
       var tp = {}; rows.forEach(function (r) { tp[r.tingkat] = (tp[r.tingkat] || 0) + 1; });
       return judulHal('Prestasi Siswa', angka(rows.length) + ' prestasi tercatat', tulis ? btn('Impor Excel', 'impor', { t: 'out', ik: 'upload_file' }) + btn('Tambah Prestasi', 'tambah', { t: 'gold', ik: 'add' }) : '') +
         '<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-4">' + kpi('Total', rows.length, 'emoji_events', '', 'k1') + kpi('Akademik', rows.filter(function (r) { return r.jenis === 'Akademik'; }).length, 'school', '', 'k2') + kpi('Non-Akademik', rows.filter(function (r) { return r.jenis !== 'Akademik'; }).length, 'sports_score', '', 'k3') + kpi('Nasional+', (tp.Nasional || 0) + (tp.Internasional || 0), 'public', '', 'k4') + '</div>' +

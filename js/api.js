@@ -8,7 +8,7 @@ function urlValid() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{1
 
 /* Aksi BACA: aman di-cache SWR, digabung dalam batch, dan diulang otomatis. */
 var BACA = {};
-('auth.boot dash.admin dash.kepsek dash.peran dash.siswa siswa.list siswa.kelas siswa.detail mutasi.list calon.list mpls.list ' +
+('auth.boot dash.admin dash.kepsek dash.peran dash.siswa siswa.list siswa.kelas siswa.pilih siswa.detail mutasi.list calon.list mpls.list ' +
  'ekskul.list anggota.list jurnal.list prestasi.list disiplin.list disiplin.profil pip.list proker.list pembina.list ' +
  'pengguna.list log.list laporan.data pengaturan.get notif.config notif.queue crm.list crm.stats wa.blastList ' +
  'de.templateList de.list dok.list bk.list tppk.list tppk.referensi').split(' ').forEach(function (a) { BACA[a] = 1; });

@@ -126,6 +126,17 @@ var Modal = {
 document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-tutup]')) Modal.tutup(); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && Modal.aktif()) Modal.tutup(); });
 
+/** Urut kelas alami: X-2 sebelum X-10, X sebelum XI sebelum XII. */
+function urutKelas(a, b) {
+  var pa = String(a || '').toLowerCase().split(/(\d+)/), pb = String(b || '').toLowerCase().split(/(\d+)/);
+  for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+    var x = pa[i] === undefined ? '' : pa[i], y = pb[i] === undefined ? '' : pb[i];
+    if (x === y) continue;
+    if (i % 2 === 1) return Number(x) - Number(y);
+    return x < y ? -1 : 1;
+  }
+  return 0;
+}
 function opsiHtml(opsi, nilai, kosongTeks) {
   return (kosongTeks != null ? '<option value="">' + esc(kosongTeks) + '</option>' : '') + opsi.map(function (x) { var v = x.v != null ? x.v : x; return '<option value="' + esc(v) + '"' + (String(nilai) === String(v) ? ' selected' : '') + '>' + esc(x.l != null ? x.l : x) + '</option>'; }).join('');
 }
@@ -133,7 +144,8 @@ function medan(f, nilai) {
   var v = nilai[f.k] == null ? '' : nilai[f.k], id = 'f_' + f.k, req = f.wajib ? '<span class="text-error"> *</span>' : '', inp;
   if (f.t === 'textarea') inp = '<textarea class="inp" name="' + f.k + '" id="' + id + '" rows="' + (f.baris || 3) + '" placeholder="' + esc(f.ph || '') + '"' + (f.maks ? ' maxlength="' + f.maks + '"' : '') + '>' + esc(v) + '</textarea>';
   else if (f.t === 'select') inp = '<select class="inp" name="' + f.k + '" id="' + id + '">' + opsiHtml(f.opsi || [], v, f.wajib && !f.tanpaKosong ? 'Pilih…' : (f.tanpaKosong ? null : '—')) + '</select>';
-  else if (f.t === 'siswa') inp = '<div class="sp" data-sp><input type="text" class="inp" placeholder="Ketik nama atau NIS siswa…" autocomplete="off" data-spinput value="' + esc(f.label || nilai['_' + f.k] || '') + '"><input type="hidden" name="' + f.k + '" value="' + esc(v) + '"><div class="sp-list hidden" data-splist></div></div>';
+  else if (f.t === 'siswaBanyak') inp = '<div class="spb" data-spb data-sudah="' + esc((f.sudah || []).join(',')) + '"><div class="sp-baris"><select class="inp sp-kls" data-spkelas aria-label="Kelas"><option value="">Semua kelas</option></select><input type="text" class="inp" placeholder="Cari nama / NIS (boleh dikosongkan)" autocomplete="off" data-spinput></div><div class="spb-aksi"><button type="button" class="btn btn-out" data-spsemua>Pilih semua yang tampil</button><button type="button" class="btn btn-out" data-spkosong>Kosongkan</button><span class="spb-hit" data-sphit aria-live="polite">0 dipilih</span></div><div class="spb-list" data-splist></div><div class="spb-chip" data-spchip></div><input type="hidden" name="' + f.k + '" value=""></div>';
+  else if (f.t === 'siswa') inp = '<div class="sp" data-sp><div class="sp-baris"><select class="inp sp-kls" data-spkelas aria-label="Kelas"><option value="">Semua kelas</option></select><input type="text" class="inp" placeholder="Pilih kelas, lalu pilih nama — atau ketik nama / NIS" autocomplete="off" data-spinput value="' + esc(f.label || nilai['_' + f.k] || '') + '"></div><input type="hidden" name="' + f.k + '" value="' + esc(v) + '"><div class="sp-list hidden" data-splist></div></div>';
   else if (f.t === 'check') inp = '<label class="flex items-center gap-2 text-body-md"><input type="checkbox" name="' + f.k + '"' + (v === true || v === 'YA' ? ' checked' : '') + '> ' + esc(f.l) + '</label>';
   else inp = '<input class="inp" type="' + (f.t || 'text') + '" name="' + f.k + '" id="' + id + '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '"' + (f.maks ? ' maxlength="' + f.maks + '"' : '') + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + (f.ro ? ' readonly' : '') + (f.t === 'password' ? ' autocomplete="new-password"' : '') + (f.t === 'tel' ? ' inputmode="tel"' : '') + '>';
   return '<div class="' + (f.span === 2 ? 'sm:col-span-2' : '') + '" data-f="' + f.k + '">' + (f.t === 'check' ? '' : '<label class="lbl" for="' + id + '">' + esc(f.l) + req + '</label>') + inp +
@@ -148,6 +160,7 @@ var Form = {
       '<button type="button" class="btn btn-out" data-tutup>Batal</button><button type="submit" class="btn btn-pri">' + esc(o.tombol || 'Simpan') + '</button></div></form>', { lebar: o.lebar });
     var form = document.querySelector('#modal form');
     Form._pasangSiswa(form);
+    Form._pasangSiswaBanyak(form);
     if (o.siap) o.siap(form);
     form.addEventListener('submit', function (e) { e.preventDefault(); Form._kirim(form, o); });
     if (o.hapus) form.querySelector('[data-hapus]').onclick = function () { Konfirm.tanya('Hapus data ini?', 'Data yang dihapus tidak dapat dikembalikan.', 'Hapus').then(function (y) { if (y) Form._jalan(form, o.hapus, 'Terhapus', o); }); };
@@ -167,7 +180,7 @@ var Form = {
   },
   _jalan: function (form, fn, pesan, o) {
     var b = form.querySelector('button[type=submit]'), tek = b.textContent; b.disabled = true; b.classList.add('busy'); b.textContent = 'Menyimpan…';
-    Promise.resolve().then(fn).then(function (r) { Modal.tutup(); toast(pesan === 'Terhapus' ? 'Data dihapus' : pesan); if (o.selesai) o.selesai(r); }, function (er) {
+    Promise.resolve().then(fn).then(function (r) { Modal.tutup(); toast(r && r._pesan ? r._pesan : pesan === 'Terhapus' ? 'Data dihapus' : pesan); if (o.selesai) o.selesai(r); }, function (er) {
       b.disabled = false; b.classList.remove('busy'); b.textContent = tek;
       if (er && er.fields) Object.keys(er.fields).forEach(function (k) { Form.galat(form, k, er.fields[k]); });
       Form.galatUmum(form, pesanGalat(er));
@@ -175,18 +188,92 @@ var Form = {
   },
   galat: function (form, k, m) { var w = form.querySelector('[data-f="' + k + '"] [data-gal]'); if (w) { w.textContent = m; w.classList.remove('hidden'); } },
   galatUmum: function (form, m) { var g = form.querySelector('[data-galum]'); g.textContent = m; g.classList.remove('hidden'); },
+  /* Pemilih siswa bertingkat: pilih kelas → daftar nama muncul; atau ketik nama/NIS. Daftar dari data Admin (siswa.pilih), disaring lokal tanpa menunggu server. */
   _pasangSiswa: function (form) {
     form.querySelectorAll('[data-sp]').forEach(function (w) {
-      var inp = w.querySelector('[data-spinput]'), hid = w.querySelector('input[type=hidden]'), list = w.querySelector('[data-splist]');
-      var cari = debounce(function () {
-        var q = inp.value.trim(); hid.value = ''; if (q.length < 2) { list.classList.add('hidden'); return; }
+      var inp = w.querySelector('[data-spinput]'), hid = w.querySelector('input[type=hidden]'), list = w.querySelector('[data-splist]'), kel = w.querySelector('[data-spkelas]');
+      var roster = null, gagalMuat = false;
+      function teksKosong(t) { return '<div class="p-3 text-on-surface-variant text-body-md">' + t + '</div>'; }
+      function isiKelas() {
+        var n = {}; roster.forEach(function (r) { n[r.kelas || '-'] = (n[r.kelas || '-'] || 0) + 1; });
+        kel.innerHTML = '<option value="">Semua kelas</option>' + Object.keys(n).sort(urutKelas).map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' (' + n[k] + ')</option>'; }).join('');
+      }
+      function tampil() {
+        if (roster === null) { list.innerHTML = teksKosong(gagalMuat ? 'Daftar kelas gagal dimuat. Ketik nama atau NIS untuk mencari.' : 'Memuat daftar siswa…'); list.classList.remove('hidden'); return; }
+        var k = kel.value, q = inp.value.trim().toLowerCase();
+        if (!k && q.length < 2) { list.innerHTML = teksKosong('Pilih kelas, atau ketik minimal 2 huruf nama / NIS.'); list.classList.remove('hidden'); return; }
+        var rows = roster.filter(function (r) { return (!k || (r.kelas || '-') === k) && (!q || r.nama.toLowerCase().indexOf(q) >= 0 || r.nis.indexOf(q) >= 0); }), total = rows.length;
+        rows = rows.slice(0, 80);
+        list.innerHTML = rows.length ? rows.map(function (r) { return '<button type="button" class="sp-i" data-id="' + esc(r.id) + '" data-n="' + esc(r.nama + ' — ' + r.kelas) + '"><b>' + esc(r.nama) + '</b><span>' + esc(r.kelas) + ' · NIS ' + esc(r.nis) + '</span></button>'; }).join('') + (total > rows.length ? teksKosong('Menampilkan ' + rows.length + ' dari ' + total + ' siswa. Pilih kelas atau ketik nama untuk mempersempit.') : '') : teksKosong('Siswa tidak ditemukan' + (k ? ' di kelas ' + esc(k) : '') + '.');
+        list.classList.remove('hidden');
+      }
+      function cariServer() {   /* cadangan bila daftar kelas gagal dimuat */
+        var q = inp.value.trim(); if (q.length < 2) { list.classList.add('hidden'); return; }
         R('siswa.cari', { q: q }).then(function (rows) {
-          list.innerHTML = rows.length ? rows.map(function (r) { return '<button type="button" class="sp-i" data-id="' + esc(r.id) + '" data-n="' + esc(r.nama + ' — ' + r.kelas) + '"><b>' + esc(r.nama) + '</b><span>' + esc(r.kelas) + ' · NIS ' + esc(r.nis) + '</span></button>'; }).join('') : '<div class="p-3 text-on-surface-variant text-body-md">Siswa tidak ditemukan</div>';
+          list.innerHTML = rows.length ? rows.map(function (r) { return '<button type="button" class="sp-i" data-id="' + esc(r.id) + '" data-n="' + esc(r.nama + ' — ' + r.kelas) + '"><b>' + esc(r.nama) + '</b><span>' + esc(r.kelas) + ' · NIS ' + esc(r.nis) + '</span></button>'; }).join('') : teksKosong('Siswa tidak ditemukan');
           list.classList.remove('hidden');
         }, function () { list.classList.add('hidden'); });
-      }, 250);
-      inp.addEventListener('input', cari);
+      }
+      var cariServerTunda = debounce(cariServer, 250);
+      /* daftar dari cache (instan) lalu segarkan di latar */
+      var tersimpan = Data.c[Data.kunci('siswa.pilih', {})];
+      if (tersimpan && tersimpan.d) { roster = tersimpan.d; isiKelas(); }
+      Q('siswa.pilih', {}, { ttl: 300000 }).then(function (d) { if (!d) return; var pertama = roster === null; roster = d; var kv = kel.value; isiKelas(); kel.value = kv; if (pertama && document.activeElement === inp) tampil(); }, function () { if (roster === null) { gagalMuat = true; kel.disabled = true; } });
+      kel.addEventListener('change', function () { hid.value = ''; inp.value = ''; tampil(); inp.focus(); });
+      inp.addEventListener('input', function () { hid.value = ''; gagalMuat && roster === null ? cariServerTunda() : tampil(); });
+      inp.addEventListener('focus', function () { if (!hid.value) (gagalMuat && roster === null) ? cariServer() : tampil(); });
       list.addEventListener('click', function (e) { var b = e.target.closest('.sp-i'); if (!b) return; hid.value = b.getAttribute('data-id'); inp.value = b.getAttribute('data-n'); list.classList.add('hidden'); });
+      var luar = function (e) { if (!document.body.contains(w)) { document.removeEventListener('mousedown', luar); return; } if (!w.contains(e.target)) list.classList.add('hidden'); };
+      document.addEventListener('mousedown', luar);
+    });
+  },
+  /* Pilih banyak siswa: pilih kelas → centang beberapa nama (boleh pindah kelas) → nilai tersimpan sebagai "id1,id2,…" di input tersembunyi. */
+  _pasangSiswaBanyak: function (form) {
+    form.querySelectorAll('[data-spb]').forEach(function (w) {
+      var kel = w.querySelector('[data-spkelas]'), inp = w.querySelector('[data-spinput]'), list = w.querySelector('[data-splist]'), chip = w.querySelector('[data-spchip]'), hit = w.querySelector('[data-sphit]'), hid = w.querySelector('input[type=hidden]');
+      var sudah = {}; (w.getAttribute('data-sudah') || '').split(',').forEach(function (x) { if (x) sudah[x] = 1; });
+      var roster = null, gagal = false, info = {}, urut = [], MAKS = 200, TAMPIL = 150;
+      function ket(t) { return '<div class="p-3 text-on-surface-variant text-body-md">' + t + '</div>'; }
+      function isiKelas() {
+        var n = {}; roster.forEach(function (r) { n[r.kelas || '-'] = (n[r.kelas || '-'] || 0) + 1; });
+        kel.innerHTML = '<option value="">Semua kelas</option>' + Object.keys(n).sort(urutKelas).map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' (' + n[k] + ')</option>'; }).join('');
+      }
+      function tersaring() {
+        var k = kel.value, q = inp.value.trim().toLowerCase();
+        if (!k && q.length < 2) return null;
+        return roster.filter(function (r) { return (!k || (r.kelas || '-') === k) && (!q || r.nama.toLowerCase().indexOf(q) >= 0 || r.nis.indexOf(q) >= 0); });
+      }
+      function terpilih(id) { return urut.indexOf(id) >= 0; }
+      function simpanNilai() { hid.value = urut.join(','); hit.textContent = urut.length + ' dipilih'; chip.innerHTML = urut.map(function (id) { var r = info[id] || {}; return '<span class="spb-c">' + esc((r.nama || id) + (r.kelas ? ' · ' + r.kelas : '')) + '<button type="button" data-x="' + esc(id) + '" aria-label="Hapus ' + esc(r.nama || '') + ' dari pilihan">×</button></span>'; }).join(''); }
+      function gambar() {
+        if (roster === null) { list.innerHTML = ket(gagal ? 'Daftar siswa gagal dimuat. Tutup formulir lalu coba lagi.' : 'Memuat daftar siswa…'); return; }
+        var rows = tersaring();
+        if (rows === null) { list.innerHTML = ket('Pilih kelas, atau ketik minimal 2 huruf nama / NIS.'); return; }
+        var total = rows.length; rows = rows.slice(0, TAMPIL);
+        list.innerHTML = rows.length ? rows.map(function (r) {
+          var off = !!sudah[r.id];
+          return '<label class="spb-i' + (off ? ' off' : '') + '"><input type="checkbox" data-id="' + esc(r.id) + '"' + (terpilih(r.id) ? ' checked' : '') + (off ? ' disabled' : '') + '><span><b>' + esc(r.nama) + '</b><span>' + esc(r.kelas) + ' · NIS ' + esc(r.nis) + (off ? ' · sudah terdaftar' : '') + '</span></span></label>';
+        }).join('') + (total > rows.length ? ket('Menampilkan ' + rows.length + ' dari ' + total + '. Persempit dengan memilih kelas atau mengetik nama.') : '') : ket('Siswa tidak ditemukan');
+      }
+      function tambah(r) { if (!terpilih(r.id) && !sudah[r.id] && urut.length < MAKS) { urut.push(r.id); info[r.id] = r; } }
+      function hapus(id) { var i = urut.indexOf(id); if (i >= 0) urut.splice(i, 1); }
+      var tersimpan = Data.c[Data.kunci('siswa.pilih', {})];
+      if (tersimpan && tersimpan.d) { roster = tersimpan.d; isiKelas(); }
+      Q('siswa.pilih', {}, { ttl: 300000 }).then(function (d) { if (!d) return; roster = d; var kv = kel.value; isiKelas(); kel.value = kv; gambar(); }, function () { if (roster === null) { gagal = true; kel.disabled = true; gambar(); } });
+      kel.addEventListener('change', gambar);
+      inp.addEventListener('input', gambar);
+      list.addEventListener('change', function (e) {
+        var c = e.target.closest('input[type=checkbox]'); if (!c) return; var id = c.getAttribute('data-id'), r = roster.filter(function (x) { return x.id === id; })[0];
+        if (c.checked) { if (urut.length >= MAKS) { c.checked = false; toast('Maksimal ' + MAKS + ' siswa sekali simpan', 'error'); return; } tambah(r); } else hapus(id);
+        simpanNilai();
+      });
+      w.querySelector('[data-spsemua]').addEventListener('click', function () {
+        var rows = tersaring(); if (rows === null) { toast('Pilih kelas dulu, atau ketik nama untuk menyaring'); return; }
+        rows.forEach(tambah); if (urut.length >= MAKS) toast('Maksimal ' + MAKS + ' siswa sekali simpan'); simpanNilai(); gambar();
+      });
+      w.querySelector('[data-spkosong]').addEventListener('click', function () { urut = []; simpanNilai(); gambar(); });
+      chip.addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b) return; hapus(b.getAttribute('data-x')); simpanNilai(); gambar(); });
+      simpanNilai(); gambar();
     });
   }
 };
